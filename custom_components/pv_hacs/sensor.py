@@ -67,6 +67,7 @@ def _common_attributes(result: dict[str, Any], coordinator: PVHACSCoordinator) -
         "summary": result.get("summary", {}),
         "parameters": result.get("parameters", {}),
         "yield_estimates": result.get("yield_estimates", {}),
+        "learning_updates": result.get("learning_updates", {}),
         "diagnostic_notes": result.get("diagnostic_notes", []),
     }
     if coordinator.last_service_result is not None:

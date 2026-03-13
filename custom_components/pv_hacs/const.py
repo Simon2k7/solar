@@ -26,6 +26,9 @@ CONF_FORECAST_HOURS = "forecast_horizon_hours"
 CONF_ALBEDO = "albedo"
 CONF_TASK = "task"
 CONF_WEATHER_PROVIDER = "weather_provider"
+CONF_PRODUCTION_SENSOR_ENTITY_ID = "production_sensor_entity_id"
+CONF_LEARNING_ENABLED = "learning_enabled"
+CONF_LEARNING_DAYS = "learning_days"
 
 DEFAULT_NAME = "Solar Forecast"
 DEFAULT_GEOMETRY_MODE = "optimized"
@@ -36,6 +39,8 @@ DEFAULT_ALBEDO = 0.2
 DEFAULT_TASK = "maximum_yield"
 DEFAULT_TEMPERATURE_COEFFICIENT = -0.40
 DEFAULT_WEATHER_PROVIDER = "clear_sky"
+DEFAULT_LEARNING_ENABLED = False
+DEFAULT_LEARNING_DAYS = 14
 
 GEOMETRY_MODES = ["explicit", "inferred", "optimized"]
 TASK_MODES = ["forecast", "maximum_yield"]

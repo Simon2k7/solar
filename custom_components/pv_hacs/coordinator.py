@@ -21,9 +21,12 @@ from .const import (
     CONF_FORECAST_INTERVAL,
     CONF_GEOMETRY_MODE,
     CONF_LATITUDE,
+    CONF_LEARNING_DAYS,
+    CONF_LEARNING_ENABLED,
     CONF_LONGITUDE,
     CONF_LOSSES,
     CONF_PERFORMANCE_RATIO,
+    CONF_PRODUCTION_SENSOR_ENTITY_ID,
     CONF_SCAN_INTERVAL,
     CONF_TASK,
     CONF_TEMPERATURE_COEFFICIENT,
@@ -35,12 +38,15 @@ from .const import (
     DEFAULT_FORECAST_HOURS,
     DEFAULT_FORECAST_INTERVAL,
     DEFAULT_GEOMETRY_MODE,
+    DEFAULT_LEARNING_DAYS,
+    DEFAULT_LEARNING_ENABLED,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TASK,
     DEFAULT_TEMPERATURE_COEFFICIENT,
     DEFAULT_WEATHER_PROVIDER,
     DOMAIN,
 )
+from .history import async_load_historical_production
 from .model import run_plugin
 from .providers import get_weather_provider
 
@@ -118,18 +124,61 @@ class PVHACSCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "interval_minutes": int(self._value(CONF_FORECAST_INTERVAL, DEFAULT_FORECAST_INTERVAL)),
                 "albedo": float(self._value(CONF_ALBEDO, DEFAULT_ALBEDO)),
             },
+            "learning": {
+                "enabled": False,
+                "allow_geometry_update": geometry_mode != "explicit",
+                "historical_production": [],
+            },
             "output": {"include_time_series": True},
         }
         return runtime_config
 
     async def _async_update_data(self) -> dict[str, Any]:
         raw_config = self._build_runtime_config()
+        coordinator_notes: list[str] = []
         provider = get_weather_provider(str(self._value(CONF_WEATHER_PROVIDER, DEFAULT_WEATHER_PROVIDER)))
         raw_config["forecast"]["weather"] = await provider.async_get_weather_payload(self.hass, raw_config)
+        production_sensor = str(self._value(CONF_PRODUCTION_SENSOR_ENTITY_ID, "")).strip()
+        learning_enabled = bool(self._value(CONF_LEARNING_ENABLED, DEFAULT_LEARNING_ENABLED))
+        historical_rows = 0
+        if learning_enabled and production_sensor:
+            local_tz = ZoneInfo(raw_config["site"]["timezone"])
+            end_time = dt_util.now().astimezone(local_tz)
+            start_time = end_time - timedelta(days=int(self._value(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS)))
+            try:
+                historical_production = await async_load_historical_production(
+                    self.hass,
+                    production_sensor,
+                    start_time,
+                    end_time,
+                )
+            except Exception as err:
+                _LOGGER.warning("Failed to load recorder history for %s: %s", production_sensor, err)
+                historical_production = []
+                coordinator_notes.append(
+                    f"Could not load recorder history for '{production_sensor}', so historical calibration was skipped."
+                )
+            raw_config["learning"] = {
+                "enabled": bool(historical_production),
+                "allow_geometry_update": raw_config["geometry"]["mode"] != "explicit",
+                "historical_production": historical_production,
+            }
+            historical_rows = len(historical_production)
+            if not historical_rows:
+                coordinator_notes.append(
+                    f"No usable recorder history was found for '{production_sensor}', so historical calibration was skipped."
+                )
         try:
-            return await self.hass.async_add_executor_job(run_plugin, raw_config)
+            result = await self.hass.async_add_executor_job(run_plugin, raw_config)
         except Exception as err:
             raise UpdateFailed(f"Solar Forecast Optimizer update failed: {err}") from err
+        result.setdefault("diagnostic_notes", [])
+        result["diagnostic_notes"].extend(coordinator_notes)
+        if learning_enabled and production_sensor and historical_rows:
+            result["diagnostic_notes"].append(
+                f"Historical calibration used Home Assistant sensor '{production_sensor}' with {historical_rows} history rows."
+            )
+        return result
 
     def set_last_service_result(self, result: dict[str, Any]) -> None:
         self.last_service_result = result

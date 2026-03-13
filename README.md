@@ -73,6 +73,9 @@ README.md
 - Albedo
 - Calculation mode
 - Weather provider
+- Optional production sensor for calibration, for example `sensor.pv_power`
+- Enable historical calibration
+- Calibration window in days
 
 ## Example entities
 
@@ -113,7 +116,7 @@ Call `pv_hacs.run_estimate` with a JSON payload in `config_json` to run an on-de
 ## Known limitations of MVP
 
 - The built-in weather backend is currently clear-sky only.
-- Historical self-learning architecture is planned, but not exposed through the Home Assistant config flow yet.
+- Historical calibration depends on Home Assistant recorder history for a production sensor such as `sensor.pv_power`.
 - The optimized azimuth and tilt are effective model parameters, not measured roof geometry.
 - No GIS or rooftop metadata integration is included yet.
 

@@ -40,7 +40,10 @@
           "forecast_horizon_hours": "Forecast horizon (hours)",
           "albedo": "Ground albedo",
           "task": "Calculation mode",
-          "weather_provider": "Weather provider"
+          "weather_provider": "Weather provider",
+          "production_sensor_entity_id": "Production sensor",
+          "learning_enabled": "Enable historical calibration",
+          "learning_days": "Calibration window (days)"
         }
       }
     },

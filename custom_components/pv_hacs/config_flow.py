@@ -18,10 +18,13 @@ from .const import (
     CONF_FORECAST_INTERVAL,
     CONF_GEOMETRY_MODE,
     CONF_LATITUDE,
+    CONF_LEARNING_DAYS,
+    CONF_LEARNING_ENABLED,
     CONF_LONGITUDE,
     CONF_LOSSES,
     CONF_NAME,
     CONF_PERFORMANCE_RATIO,
+    CONF_PRODUCTION_SENSOR_ENTITY_ID,
     CONF_SCAN_INTERVAL,
     CONF_TASK,
     CONF_TEMPERATURE_COEFFICIENT,
@@ -33,6 +36,8 @@ from .const import (
     DEFAULT_FORECAST_HOURS,
     DEFAULT_FORECAST_INTERVAL,
     DEFAULT_GEOMETRY_MODE,
+    DEFAULT_LEARNING_DAYS,
+    DEFAULT_LEARNING_ENABLED,
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TASK,
@@ -74,11 +79,14 @@ def _validate_options_step(user_input: dict[str, Any]) -> dict[str, Any]:
         validated[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
         validated[CONF_FORECAST_HOURS] = int(user_input[CONF_FORECAST_HOURS])
         validated[CONF_ALBEDO] = float(user_input[CONF_ALBEDO])
+        validated[CONF_LEARNING_DAYS] = int(user_input[CONF_LEARNING_DAYS])
         validated[CONF_AC_KW] = _optional_float(user_input.get(CONF_AC_KW))
         validated[CONF_PERFORMANCE_RATIO] = _optional_float(user_input.get(CONF_PERFORMANCE_RATIO))
         validated[CONF_LOSSES] = _optional_float(user_input.get(CONF_LOSSES))
         validated[CONF_AZIMUTH] = _optional_float(user_input.get(CONF_AZIMUTH))
         validated[CONF_TILT] = _optional_float(user_input.get(CONF_TILT))
+        validated[CONF_PRODUCTION_SENSOR_ENTITY_ID] = str(user_input.get(CONF_PRODUCTION_SENSOR_ENTITY_ID, "")).strip()
+        validated[CONF_LEARNING_ENABLED] = bool(user_input.get(CONF_LEARNING_ENABLED, DEFAULT_LEARNING_ENABLED))
     except (TypeError, ValueError) as err:
         raise ValueError("invalid_numeric") from err
 
@@ -120,6 +128,9 @@ def _options_defaults(source: dict[str, Any] | None = None) -> dict[str, Any]:
         CONF_ALBEDO: data.get(CONF_ALBEDO, DEFAULT_ALBEDO),
         CONF_TASK: data.get(CONF_TASK, DEFAULT_TASK),
         CONF_WEATHER_PROVIDER: data.get(CONF_WEATHER_PROVIDER, DEFAULT_WEATHER_PROVIDER),
+        CONF_PRODUCTION_SENSOR_ENTITY_ID: data.get(CONF_PRODUCTION_SENSOR_ENTITY_ID, ""),
+        CONF_LEARNING_ENABLED: data.get(CONF_LEARNING_ENABLED, DEFAULT_LEARNING_ENABLED),
+        CONF_LEARNING_DAYS: data.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS),
     }
 
 
@@ -165,6 +176,17 @@ def _options_schema(defaults: dict[str, Any]) -> vol.Schema:
             ),
             vol.Required(CONF_WEATHER_PROVIDER, default=defaults[CONF_WEATHER_PROVIDER]): selector.SelectSelector(
                 selector.SelectSelectorConfig(options=WEATHER_PROVIDERS, mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Required(
+                CONF_PRODUCTION_SENSOR_ENTITY_ID,
+                default=defaults[CONF_PRODUCTION_SENSOR_ENTITY_ID],
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Required(
+                CONF_LEARNING_ENABLED,
+                default=defaults[CONF_LEARNING_ENABLED],
+            ): selector.BooleanSelector(),
+            vol.Required(CONF_LEARNING_DAYS, default=defaults[CONF_LEARNING_DAYS]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=3, max=90, step=1, mode=selector.NumberSelectorMode.BOX)
             ),
         }
     )
