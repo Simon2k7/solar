@@ -1,0 +1,52 @@
+{
+  "title": "Solar Forecast Optimizer",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Solar Forecast Optimizer",
+        "description": "Enter the minimum required site and system inputs. Advanced modeling options can be adjusted later in the options flow.",
+        "data": {
+          "name": "Name",
+          "use_homeassistant_location": "Use Home Assistant location",
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "timezone": "Timezone",
+          "altitude": "Altitude (m)",
+          "dc_kwp": "Installed DC power (kWp)"
+        }
+      }
+    },
+    "error": {
+      "explicit_geometry_required": "Explicit mode requires azimuth and tilt.",
+      "invalid_numeric": "One or more numeric values are invalid."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Advanced Solar Forecast Options",
+        "description": "Configure optional inverter limits, losses, geometry behavior, update interval, and forecast mode.",
+        "data": {
+          "ac_kw": "AC inverter power (kW)",
+          "performance_ratio": "Performance ratio",
+          "losses": "Loss factor",
+          "degradation": "Degradation factor",
+          "temperature_coefficient_pct_per_c": "Temperature coefficient (%/C)",
+          "geometry_mode": "Geometry mode",
+          "azimuth": "Azimuth (deg)",
+          "tilt": "Tilt (deg)",
+          "forecast_interval_minutes": "Forecast interval (minutes)",
+          "scan_interval_minutes": "Refresh interval (minutes)",
+          "forecast_horizon_hours": "Forecast horizon (hours)",
+          "albedo": "Ground albedo",
+          "task": "Calculation mode",
+          "weather_provider": "Weather provider"
+        }
+      }
+    },
+    "error": {
+      "explicit_geometry_required": "Explicit mode requires azimuth and tilt.",
+      "invalid_numeric": "One or more numeric values are invalid."
+    }
+  }
+}

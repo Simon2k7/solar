@@ -1,0 +1,13 @@
+{
+  "domain": "pv_hacs",
+  "name": "Solar Forecast Optimizer",
+  "config_flow": true,
+  "documentation": "https://github.com/your-github-user/solar-forecast-optimizer",
+  "issue_tracker": "https://github.com/your-github-user/solar-forecast-optimizer/issues",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "loggers": ["custom_components.pv_hacs"],
+  "dependencies": [],
+  "requirements": [],
+  "version": "0.3.0"
+}

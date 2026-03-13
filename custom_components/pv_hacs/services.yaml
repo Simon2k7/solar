@@ -1,0 +1,18 @@
+run_estimate:
+  name: Run photovoltaic estimate
+  description: Run the Solar Forecast Optimizer model against a JSON configuration payload and return structured results.
+  fields:
+    config_json:
+      name: Config JSON
+      description: Full Solar Forecast Optimizer configuration as JSON.
+      required: true
+      example: '{"site":{"latitude":52.52,"longitude":13.405,"timezone":"Europe/Berlin"},"system":{"dc_kwp":5.0},"geometry":{"mode":"optimized"},"forecast":{"task":"maximum_yield","start":"2026-06-21T00:00:00+02:00","end":"2026-06-21T23:00:00+02:00"}}'
+      selector:
+        text:
+          multiline: true
+    config_entry_id:
+      name: Config entry ID
+      description: Optional config entry ID to attach the returned result to an installed Solar Forecast Optimizer instance.
+      required: false
+      selector:
+        text:
