@@ -60,6 +60,9 @@ def _validate_user_step(user_input: dict[str, Any]) -> dict[str, Any]:
     validated = dict(user_input)
     try:
         validated[CONF_DC_KWP] = float(user_input[CONF_DC_KWP])
+        validated[CONF_PRODUCTION_SENSOR_ENTITY_ID] = str(user_input.get(CONF_PRODUCTION_SENSOR_ENTITY_ID, "")).strip()
+        validated[CONF_LEARNING_ENABLED] = bool(user_input.get(CONF_LEARNING_ENABLED, DEFAULT_LEARNING_ENABLED))
+        validated[CONF_LEARNING_DAYS] = int(user_input.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS))
         if not user_input[CONF_USE_HOMEASSISTANT_LOCATION]:
             validated[CONF_LATITUDE] = float(user_input[CONF_LATITUDE])
             validated[CONF_LONGITUDE] = float(user_input[CONF_LONGITUDE])
@@ -108,27 +111,30 @@ def _user_defaults(flow: config_entries.ConfigFlow | config_entries.OptionsFlow,
         CONF_TIMEZONE: data.get(CONF_TIMEZONE, getattr(flow.hass.config, "time_zone", "")),
         CONF_ALTITUDE: data.get(CONF_ALTITUDE, getattr(flow.hass.config, "elevation", 0)),
         CONF_DC_KWP: data.get(CONF_DC_KWP, ""),
+        CONF_PRODUCTION_SENSOR_ENTITY_ID: data.get(CONF_PRODUCTION_SENSOR_ENTITY_ID),
+        CONF_LEARNING_ENABLED: data.get(CONF_LEARNING_ENABLED, DEFAULT_LEARNING_ENABLED),
+        CONF_LEARNING_DAYS: data.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS),
     }
 
 
 def _options_defaults(source: dict[str, Any] | None = None) -> dict[str, Any]:
     data = source or {}
     return {
-        CONF_AC_KW: "" if data.get(CONF_AC_KW) is None else data.get(CONF_AC_KW, ""),
-        CONF_PERFORMANCE_RATIO: "" if data.get(CONF_PERFORMANCE_RATIO) is None else data.get(CONF_PERFORMANCE_RATIO, ""),
-        CONF_LOSSES: "" if data.get(CONF_LOSSES) is None else data.get(CONF_LOSSES, ""),
+        CONF_AC_KW: data.get(CONF_AC_KW),
+        CONF_PERFORMANCE_RATIO: data.get(CONF_PERFORMANCE_RATIO),
+        CONF_LOSSES: data.get(CONF_LOSSES),
         CONF_DEGRADATION: data.get(CONF_DEGRADATION, 0.0),
         CONF_TEMPERATURE_COEFFICIENT: data.get(CONF_TEMPERATURE_COEFFICIENT, DEFAULT_TEMPERATURE_COEFFICIENT),
         CONF_GEOMETRY_MODE: data.get(CONF_GEOMETRY_MODE, DEFAULT_GEOMETRY_MODE),
-        CONF_AZIMUTH: "" if data.get(CONF_AZIMUTH) is None else data.get(CONF_AZIMUTH, ""),
-        CONF_TILT: "" if data.get(CONF_TILT) is None else data.get(CONF_TILT, ""),
+        CONF_AZIMUTH: data.get(CONF_AZIMUTH),
+        CONF_TILT: data.get(CONF_TILT),
         CONF_FORECAST_INTERVAL: data.get(CONF_FORECAST_INTERVAL, DEFAULT_FORECAST_INTERVAL),
         CONF_SCAN_INTERVAL: data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         CONF_FORECAST_HOURS: data.get(CONF_FORECAST_HOURS, DEFAULT_FORECAST_HOURS),
         CONF_ALBEDO: data.get(CONF_ALBEDO, DEFAULT_ALBEDO),
         CONF_TASK: data.get(CONF_TASK, DEFAULT_TASK),
         CONF_WEATHER_PROVIDER: data.get(CONF_WEATHER_PROVIDER, DEFAULT_WEATHER_PROVIDER),
-        CONF_PRODUCTION_SENSOR_ENTITY_ID: data.get(CONF_PRODUCTION_SENSOR_ENTITY_ID, ""),
+        CONF_PRODUCTION_SENSOR_ENTITY_ID: data.get(CONF_PRODUCTION_SENSOR_ENTITY_ID),
         CONF_LEARNING_ENABLED: data.get(CONF_LEARNING_ENABLED, DEFAULT_LEARNING_ENABLED),
         CONF_LEARNING_DAYS: data.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS),
     }
@@ -142,42 +148,20 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_USE_HOMEASSISTANT_LOCATION,
                 default=defaults[CONF_USE_HOMEASSISTANT_LOCATION],
             ): selector.BooleanSelector(),
-            vol.Required(CONF_LATITUDE, default=defaults[CONF_LATITUDE]): selector.TextSelector(),
-            vol.Required(CONF_LONGITUDE, default=defaults[CONF_LONGITUDE]): selector.TextSelector(),
+            vol.Required(CONF_LATITUDE, default=defaults[CONF_LATITUDE]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=-90, max=90, step="any", mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_LONGITUDE, default=defaults[CONF_LONGITUDE]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=-180, max=180, step="any", mode=selector.NumberSelectorMode.BOX)
+            ),
             vol.Required(CONF_TIMEZONE, default=defaults[CONF_TIMEZONE]): selector.TextSelector(),
-            vol.Required(CONF_ALTITUDE, default=defaults[CONF_ALTITUDE]): selector.TextSelector(),
-            vol.Required(CONF_DC_KWP, default=defaults[CONF_DC_KWP]): selector.TextSelector(),
-        }
-    )
-
-
-def _options_schema(defaults: dict[str, Any]) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(CONF_AC_KW, default=defaults[CONF_AC_KW]): selector.TextSelector(),
-            vol.Required(CONF_PERFORMANCE_RATIO, default=defaults[CONF_PERFORMANCE_RATIO]): selector.TextSelector(),
-            vol.Required(CONF_LOSSES, default=defaults[CONF_LOSSES]): selector.TextSelector(),
-            vol.Required(CONF_DEGRADATION, default=defaults[CONF_DEGRADATION]): selector.TextSelector(),
-            vol.Required(
-                CONF_TEMPERATURE_COEFFICIENT,
-                default=defaults[CONF_TEMPERATURE_COEFFICIENT],
-            ): selector.TextSelector(),
-            vol.Required(CONF_GEOMETRY_MODE, default=defaults[CONF_GEOMETRY_MODE]): selector.SelectSelector(
-                selector.SelectSelectorConfig(options=GEOMETRY_MODES, mode=selector.SelectSelectorMode.DROPDOWN)
+            vol.Required(CONF_ALTITUDE, default=defaults[CONF_ALTITUDE]): selector.NumberSelector(
+                selector.NumberSelectorConfig(step="any", mode=selector.NumberSelectorMode.BOX)
             ),
-            vol.Required(CONF_AZIMUTH, default=defaults[CONF_AZIMUTH]): selector.TextSelector(),
-            vol.Required(CONF_TILT, default=defaults[CONF_TILT]): selector.TextSelector(),
-            vol.Required(CONF_FORECAST_INTERVAL, default=defaults[CONF_FORECAST_INTERVAL]): selector.TextSelector(),
-            vol.Required(CONF_SCAN_INTERVAL, default=defaults[CONF_SCAN_INTERVAL]): selector.TextSelector(),
-            vol.Required(CONF_FORECAST_HOURS, default=defaults[CONF_FORECAST_HOURS]): selector.TextSelector(),
-            vol.Required(CONF_ALBEDO, default=defaults[CONF_ALBEDO]): selector.TextSelector(),
-            vol.Required(CONF_TASK, default=defaults[CONF_TASK]): selector.SelectSelector(
-                selector.SelectSelectorConfig(options=TASK_MODES, mode=selector.SelectSelectorMode.DROPDOWN)
+            vol.Required(CONF_DC_KWP, default=defaults[CONF_DC_KWP]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, step="any", mode=selector.NumberSelectorMode.BOX)
             ),
-            vol.Required(CONF_WEATHER_PROVIDER, default=defaults[CONF_WEATHER_PROVIDER]): selector.SelectSelector(
-                selector.SelectSelectorConfig(options=WEATHER_PROVIDERS, mode=selector.SelectSelectorMode.DROPDOWN)
-            ),
-            vol.Required(
+            vol.Optional(
                 CONF_PRODUCTION_SENSOR_ENTITY_ID,
                 default=defaults[CONF_PRODUCTION_SENSOR_ENTITY_ID],
             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
@@ -190,6 +174,68 @@ def _options_schema(defaults: dict[str, Any]) -> vol.Schema:
             ),
         }
     )
+
+
+def _options_schema(defaults: dict[str, Any]) -> vol.Schema:
+    schema: dict[Any, Any] = {
+        vol.Optional(CONF_AC_KW, default=defaults[CONF_AC_KW]): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=0, step="any", mode=selector.NumberSelectorMode.BOX)
+        ),
+        vol.Optional(CONF_PERFORMANCE_RATIO, default=defaults[CONF_PERFORMANCE_RATIO]): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=0, max=1.2, step="any", mode=selector.NumberSelectorMode.BOX)
+        ),
+        vol.Optional(CONF_LOSSES, default=defaults[CONF_LOSSES]): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=0, max=1.0, step="any", mode=selector.NumberSelectorMode.BOX)
+        ),
+            vol.Required(CONF_DEGRADATION, default=defaults[CONF_DEGRADATION]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=1.0, step="any", mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(
+                CONF_TEMPERATURE_COEFFICIENT,
+                default=defaults[CONF_TEMPERATURE_COEFFICIENT],
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(step="any", mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_GEOMETRY_MODE, default=defaults[CONF_GEOMETRY_MODE]): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=GEOMETRY_MODES, mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+        vol.Optional(CONF_AZIMUTH, default=defaults[CONF_AZIMUTH]): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=0, max=360, step="any", mode=selector.NumberSelectorMode.BOX)
+        ),
+        vol.Optional(CONF_TILT, default=defaults[CONF_TILT]): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=0, max=90, step="any", mode=selector.NumberSelectorMode.BOX)
+        ),
+            vol.Required(CONF_FORECAST_INTERVAL, default=defaults[CONF_FORECAST_INTERVAL]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=5, max=360, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_SCAN_INTERVAL, default=defaults[CONF_SCAN_INTERVAL]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=360, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_FORECAST_HOURS, default=defaults[CONF_FORECAST_HOURS]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=168, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_ALBEDO, default=defaults[CONF_ALBEDO]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=1.0, step="any", mode=selector.NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_TASK, default=defaults[CONF_TASK]): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=TASK_MODES, mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Required(CONF_WEATHER_PROVIDER, default=defaults[CONF_WEATHER_PROVIDER]): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=WEATHER_PROVIDERS, mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
+        vol.Optional(
+            CONF_PRODUCTION_SENSOR_ENTITY_ID,
+            default=defaults[CONF_PRODUCTION_SENSOR_ENTITY_ID],
+        ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Required(
+                CONF_LEARNING_ENABLED,
+                default=defaults[CONF_LEARNING_ENABLED],
+            ): selector.BooleanSelector(),
+            vol.Required(CONF_LEARNING_DAYS, default=defaults[CONF_LEARNING_DAYS]): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=3, max=90, step=1, mode=selector.NumberSelectorMode.BOX)
+            ),
+    }
+    return vol.Schema(schema)
 
 
 class PVHACSConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -205,7 +251,7 @@ class PVHACSConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(f"{validated[CONF_NAME]}_{validated[CONF_DC_KWP]}")
                 self._abort_if_unique_id_configured()
-                data = {**validated, **_options_defaults()}
+                data = {**_options_defaults(), **validated}
                 return self.async_create_entry(title=validated[CONF_NAME], data=data)
 
         return self.async_show_form(

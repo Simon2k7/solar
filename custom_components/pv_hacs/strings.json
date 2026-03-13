@@ -12,7 +12,10 @@
           "longitude": "Longitude",
           "timezone": "Timezone",
           "altitude": "Altitude (m)",
-          "dc_kwp": "Installed DC power (kWp)"
+          "dc_kwp": "Installed DC power (kWp)",
+          "production_sensor_entity_id": "Production sensor",
+          "learning_enabled": "Enable historical calibration",
+          "learning_days": "Calibration window (days)"
         }
       }
     },
